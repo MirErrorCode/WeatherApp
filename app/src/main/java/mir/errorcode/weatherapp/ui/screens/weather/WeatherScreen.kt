@@ -16,15 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,16 +30,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
-import mir.errorcode.weatherapp.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.rememberAsyncImagePainter
+import mir.errorcode.weatherapp.R
 import mir.errorcode.weatherapp.components.CityButton
 import mir.errorcode.weatherapp.components.CustomCityDialog
 import mir.errorcode.weatherapp.components.DayItem
@@ -57,6 +50,8 @@ import mir.errorcode.weatherapp.components.WeatherDetailsItem
 fun WeatherScreen(viewModel: WeatherViewModel = hiltViewModel()) {
 
     val state = viewModel.weatherState
+    var selectedDayIndex by remember { mutableStateOf(0) }
+    val selectedDay = state?.forecast?.forecastday?.getOrNull(selectedDayIndex)
 
     var showDialog by remember { mutableStateOf(false) }
     var cityInput by remember { mutableStateOf("") }
@@ -74,7 +69,7 @@ fun WeatherScreen(viewModel: WeatherViewModel = hiltViewModel()) {
                 brush = Brush.horizontalGradient(
                     colors = listOf(
                         Color("#59469d".toColorInt()),
-                        Color("#643d67".toColorInt(),)
+                        Color("#643d67".toColorInt())
                     )
                 )
             )
@@ -109,8 +104,10 @@ fun WeatherScreen(viewModel: WeatherViewModel = hiltViewModel()) {
                             onDismiss = { showDialog = false }
                         )
                     }
+                    val isToday = selectedDayIndex == 0
                     Text(
-                        text = state?.location?.localtime ?: "",
+                        text = if (isToday) state?.location?.localtime
+                            ?: "--" else selectedDay?.date ?: "--",
                         fontSize = 19.sp,
                         color = Color.White,
                         modifier = Modifier
@@ -119,14 +116,14 @@ fun WeatherScreen(viewModel: WeatherViewModel = hiltViewModel()) {
                         textAlign = TextAlign.Center
                     )
                     Image(
-                        painter = rememberAsyncImagePainter("https:${state?.current?.condition?.icon}"),
+                        painter = rememberAsyncImagePainter("https:${selectedDay?.day?.condition?.icon}"),
                         contentDescription = null,
                         modifier = Modifier
                             .size(150.dp)
                             .padding(top = 5.dp)
                     )
                     Text(
-                        text = state?.current?.condition?.text ?: "Loading...",
+                        text = selectedDay?.day?.condition?.text ?: "Loading...",
                         fontSize = 22.sp,
                         color = Color.White,
                         modifier = Modifier
@@ -136,19 +133,21 @@ fun WeatherScreen(viewModel: WeatherViewModel = hiltViewModel()) {
                     )
 
 
-                    Text(
-                        text = "${state?.current?.temp_c?.toInt() ?: "--"}°",
-                        fontSize = 63.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp, start = 15.dp),
-                        textAlign = TextAlign.Center
-                    )
+                    if (isToday) {
+                        Text(
+                            text = "${state?.current?.temp_c?.toInt() ?: "--"}°",
+                            fontSize = 63.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp, start = 15.dp),
+                            textAlign = TextAlign.Center
+                        )
+                    }
 
                     Text(
-                        text = "H: ${state?.forecast?.forecastday?.firstOrNull()?.day?.maxtemp_c?.toInt() ?: "--"} L: ${state?.forecast?.forecastday?.firstOrNull()?.day?.mintemp_c?.toInt() ?: "--"} ",
+                        text = "H: ${selectedDay?.day?.maxtemp_c?.toInt() ?: "--"} L: ${selectedDay?.day?.mintemp_c?.toInt() ?: "--"} ",
                         fontSize = 16.sp,
                         color = Color.White,
                         modifier = Modifier
@@ -177,29 +176,27 @@ fun WeatherScreen(viewModel: WeatherViewModel = hiltViewModel()) {
                         ) {
                             WeatherDetailsItem(
                                 icon = R.drawable.rain,
-                                value = "${state?.forecast?.forecastday?.firstOrNull()?.day?.daily_chance_of_rain ?: "--"}%",
+                                value = "${selectedDay?.day?.daily_chance_of_rain ?: "--"}%",
                                 label = "Rain"
                             )
 
-
                             WeatherDetailsItem(
                                 icon = R.drawable.wind,
-                                value = "${state?.current?.wind_kph ?: "--"} km/h",
+                                value = "${if (isToday) state?.current?.wind_kph?.toInt() else selectedDay?.day?.maxwind_kph?.toInt() ?: "--"} km/h",
                                 label = "Wind Speed"
                             )
 
                             WeatherDetailsItem(
                                 icon = R.drawable.humidity,
-                                value = "${state?.current?.humidity ?: "--"}%",
+                                value = "${if (isToday) state?.current?.humidity else selectedDay?.day?.avghumidity ?: "--"}%",
                                 label = "Humidity"
                             )
                         }
 
                     }
 
-
                     Text(
-                        text = "Today",
+                        text = if (isToday) "Today" else selectedDay?.date ?: "--",
                         fontSize = 20.sp,
                         color = Color.White,
                         modifier = Modifier
@@ -209,9 +206,11 @@ fun WeatherScreen(viewModel: WeatherViewModel = hiltViewModel()) {
                 }
 
                 val currentTime = state?.location?.localtime ?: ""
-                val todayHours = state?.forecast?.forecastday?.firstOrNull()?.hour ?: emptyList()
-                val upcomingHours = todayHours.filter { hour ->
-                    hour.time >= currentTime
+                val allHours = selectedDay?.hour ?: emptyList()
+                val upcomingHours = if (selectedDayIndex == 0) {
+                    allHours.filter { hour -> hour.time >= currentTime }
+                } else {
+                    allHours
                 }
 
                 item {
@@ -242,8 +241,12 @@ fun WeatherScreen(viewModel: WeatherViewModel = hiltViewModel()) {
                         )
                     }
                 }
-                items(state?.forecast?.forecastday ?: emptyList()) { day ->
-                    DayItem(day = day)
+                itemsIndexed(state?.forecast?.forecastday ?: emptyList()) { index, day ->
+                    DayItem(
+                        day = day,
+                        isSelected = index == selectedDayIndex,
+                        onClick = { selectedDayIndex = index }
+                    )
                 }
             }
         }

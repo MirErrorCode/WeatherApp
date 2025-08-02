@@ -32,7 +32,9 @@ data class Day(
     val maxtemp_c: Double,
     val mintemp_c: Double,
     val condition: Condition,
-    val daily_chance_of_rain: Int
+    val daily_chance_of_rain: Int,
+    val maxwind_kph: Double,
+    val avghumidity: Int
 
 )
 

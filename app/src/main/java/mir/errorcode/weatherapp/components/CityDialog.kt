@@ -41,7 +41,7 @@ fun CustomCityDialog(
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
 
-            )
+                )
         },
         text = {
             TextField(
@@ -49,7 +49,12 @@ fun CustomCityDialog(
                 onValueChange = onInputChange,
                 singleLine = true,
                 placeholder = {
-                    Text("Example - Kyiv", color = Color(0x80FFFFFF), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Example - Kyiv",
+                        color = Color(0x80FFFFFF),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 },
                 colors = TextFieldDefaults.colors(
                     focusedTextColor = Color.White,
@@ -58,7 +63,9 @@ fun CustomCityDialog(
                     focusedContainerColor = Color.Black.copy(alpha = 0.5f),
                     unfocusedContainerColor = Color.Black.copy(alpha = 0.5f)
                 ),
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
             )
         },
         confirmButton = {
@@ -83,4 +90,5 @@ fun CustomCityDialog(
         }
     )
 }
+
 fun Brush.toBrushColor(): Color = Color(0xFF59469D)

@@ -35,7 +35,7 @@ class WeatherViewModel @Inject constructor(
     }
 
 
-    fun loadWeatherForCity(city: String){
+    fun loadWeatherForCity(city: String) {
         viewModelScope.launch {
             isLoading = true
             try {

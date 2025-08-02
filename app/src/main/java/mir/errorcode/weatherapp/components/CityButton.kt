@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.sp
 
 
 @Composable
-fun CityButton(cityName: String, onClick:() -> Unit){
+fun CityButton(cityName: String, onClick: () -> Unit) {
     IconButton(
         onClick = onClick,
         modifier = Modifier
